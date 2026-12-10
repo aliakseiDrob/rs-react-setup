@@ -7,3 +7,19 @@
 - **Decision & justification:** Declined by student — chose the mixed strategy (C) with Vitest mocks but gave no reason; justification still owed. Duplicate saves allowed; reason still owed.
 - **Concepts explained:** Entry-point chain (`index.html` → `main.tsx` → `App` → children) and `StrictMode` double-running effects in development; the fixed `Units` type (`metric`/`imperial`) vs. Open-Meteo's `temperature_unit` query values; why duplicate saved entries require a unique stored `id` rather than the geocoding id.
 - **TODO:** Decide how saved-location ids are generated (Step 5). Finalize Error Boundary placement, fallback, and recovery (Step 8).
+
+## 2026-12-10 — Static shell
+
+- **Did:** Built the static shell: `App` layout with `SearchBar`, `UnitSelector`, `CurrentWeatherCard`, `SavedLocationList`, and `SavedLocationCard`; added the fixed types from `TASK.md`; wired placeholder state and handlers; added plain CSS. `pnpm format`, `pnpm lint`, `pnpm build`, and `pnpm test` all pass.
+- **Options considered:** No gated design choice in this step — the stored shape and `Units` type are fixed by `TASK.md`, and the component tree came from the earlier sketch.
+- **Decision & justification:** None needed for this step.
+- **Concepts explained:** Controlled inputs need both `value` and `onChange` (understanding check pending); keeping the fixed `SavedLocation` shape and reading cached weather from `weather.tempC`; unique saved ids when duplicates are allowed; formatter/linter gates.
+- **TODO:** Student still owes the controlled-input explanation check and the testing-strategy justification.
+
+## 2026-12-10 — Search fetch: cleanup & units trigger
+
+- **Did:** Chose the fetch cleanup strategy and the units-trigger behavior before implementing the search fetch.
+- **Options considered:** A. `AbortController`; B. ignore flag; C. request id/sequence; D. `AbortController` + guard — weighed on cancelling network work, preventing stale overwrites, `StrictMode` double effects, bookkeeping, testability, and reuse for per-item refetch. Also: refetch on units change vs. units applying to the next search only. Reading: `docs/hooks.md` → Basic Hooks (`useEffect`).
+- **Decision & justification:** D (`AbortController` + ignore flag) — "aborting cancels unneeded network work on unmount or StrictMode re-runs, while the ignore flag guarantees stale responses never overwrite newer state — and the same AbortController pattern extends cleanly to per-item refetches later." Units: next search only — "TASK.md stores units per saved search result, so changing the units selector should only apply to the next search rather than automatically refetching the current result."
+- **Concepts explained:** Controlled input — `value` makes React state the single source of truth for what the input displays, and `onChange` updates that state on each keystroke; with `value` but no `onChange` the input becomes read-only.
+- **TODO:** Implement the search fetch with the logged strategy; map Open-Meteo responses into `WeatherData`; show human-readable errors.
