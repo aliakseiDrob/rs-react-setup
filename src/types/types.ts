@@ -10,7 +10,6 @@ interface SavedLocation {
   weather?: { tempC: number; code: number; fetchedAt: number };
   status: Status;
   error?: string;
-  temperature: number;
 }
 
 interface WeatherData {
