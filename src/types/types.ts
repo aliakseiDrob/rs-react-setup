@@ -10,6 +10,17 @@ interface SavedLocation {
   weather?: { tempC: number; code: number; fetchedAt: number };
   status: Status;
   error?: string;
+  temperature: number;
 }
 
-export type { Units, Status, SavedLocation };
+interface WeatherData {
+  name: string;
+  country?: string;
+  latitude: number;
+  longitude: number;
+  temperature: number;
+  weatherCode: number;
+  units: Units;
+}
+
+export type { Units, Status, SavedLocation, WeatherData };
