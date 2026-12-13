@@ -1,4 +1,4 @@
-import type { SavedLocation } from '../types/types';
+import type { SavedLocation, Units } from '../types/types';
 
 interface SavedLocationCardProps {
   location: SavedLocation;
@@ -6,19 +6,19 @@ interface SavedLocationCardProps {
   onRefetch: (id: string) => void;
 }
 
-export function SavedLocationCard({ location, onRemove, onRefetch }: SavedLocationCardProps) {
-  const unitSymbol = location.units === 'metric' ? '°C' : '°F';
+function formatSavedTemp(tempC: number, units: Units): string {
+  const value = units === 'imperial' ? (tempC * 9) / 5 + 32 : tempC;
+  const symbol = units === 'imperial' ? '°F' : '°C';
+  return `${Math.round(value)}${symbol}`;
+}
 
+export function SavedLocationCard({ location, onRemove, onRefetch }: SavedLocationCardProps) {
   return (
     <li className="saved-card">
       <div>
         <strong>{location.name}</strong>
         {location.weather ? (
-          <span>
-            {' '}
-            — {location.weather.tempC}
-            {unitSymbol}
-          </span>
+          <span> — {formatSavedTemp(location.weather.tempC, location.units)}</span>
         ) : (
           <span> — {location.error ?? location.status}</span>
         )}

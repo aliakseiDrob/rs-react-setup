@@ -20,6 +20,7 @@ interface WeatherData {
   temperature: number;
   weatherCode: number;
   units: Units;
+  fetchedAt: number;
 }
 
 export type { Units, Status, SavedLocation, WeatherData };

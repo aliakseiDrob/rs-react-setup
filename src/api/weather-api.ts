@@ -112,5 +112,6 @@ export async function fetchCityWeather(
     temperature: current.temperature_2m,
     weatherCode: current.weather_code,
     units,
+    fetchedAt: Date.now(),
   };
 }
