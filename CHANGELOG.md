@@ -55,3 +55,11 @@
 - **Decision & justification:** Implemented the logged `useReducer` choice. Duplicates allowed with one unique id per save, so the earlier id/duplicate contradiction is resolved.
 - **Concepts explained:** Pure reducers need ids/timestamps supplied by the caller; storing Celsius keeps the fixed `tempC` field honest while display converts per location; per-item units mean display and storage must agree.
 - **TODO:** Per-item refetch in Step 6 (new reducer lifecycle actions and a coordinate-based fetch); tests in Step 9. Student still owes the testing-strategy justification.
+
+## 2026-12-13 — Per-item refetch architecture: item wrapper + custom hook
+
+- **Did:** Chose option D for per-item refetch: a thin `SavedLocationItem` wrapper uses `useSavedLocationFetch`, which owns the effect, abort/ignore cleanup, and lifecycle dispatches; `SavedLocationCard` stays presentational.
+- **Options considered:** A. item container with the effect inline; B. effect inside the card; C. parent-level effect watching the list; D. custom hook used by an item container — weighed on per-item abort/cleanup, duplicate-request prevention, separation of concerns/testability, complexity, and consistency with `useWeatherSearch`. Reading: `docs/hooks.md` → Basic Hooks (`useEffect`); Custom Hooks for D.
+- **Decision & justification:** D — "encapsulating the per-item refetch effect and abort cleanup in useSavedLocationFetch (used by a thin SavedLocationItem wrapper) keeps SavedLocationCard purely presentational and matches the useWeatherSearch architecture."
+- **Concepts explained:** Hooks cannot be called inside a list's `map` — each item needs its own component/hook call. Refetch must use the stored coordinates and the item's units, not re-geocode the name. The reducer stays pure: weather payloads and timestamps are built outside it and passed through actions.
+- **TODO:** Implement `fetchWeatherByCoordinates`, the three lifecycle actions, `useSavedLocationFetch`, and `SavedLocationItem`; decide loading/error display with cached weather; tests in Step 9. Testing-strategy justification still owed.
