@@ -1,51 +1,22 @@
-import { useReducer, useState } from 'react';
-import { savedLocationsReducer } from './reducers/savedLocationsReducer';
-import type { SavedLocation, Units, WeatherData } from './types/types';
+import { useState } from 'react';
+import type { Units } from './types/types';
 import { UnitSelector } from './components/UnitSelector';
 import { SearchBar } from './components/SearchBar';
 import { CurrentWeatherCard } from './components/CurrentWeatherCard';
 import { SavedLocationList } from './components/SavedLocationList';
-import './App.css';
 import useWeatherSearch from './hooks/useWeatherSearch';
-
-const noop = () => {};
-
-function toTempC(temperature: number, units: Units): number {
-  return units === 'metric' ? temperature : ((temperature - 32) * 5) / 9;
-}
-
-function toSavedLocation(result: WeatherData): SavedLocation {
-  return {
-    id: crypto.randomUUID(),
-    name: result.name,
-    latitude: result.latitude,
-    longitude: result.longitude,
-    units: result.units,
-    status: 'success',
-    weather: {
-      tempC: toTempC(result.temperature, result.units),
-      code: result.weatherCode,
-      fetchedAt: result.fetchedAt,
-    },
-  };
-}
+import { useSavedLocations } from './hooks/useSavedLocations';
+import './App.css';
 
 export function App() {
   const [units, setUnits] = useState<Units>('metric');
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
   const { currentResult, isLoading, error, search } = useWeatherSearch();
+  const saved = useSavedLocations();
 
   const handleSearch = (query: string) => search(query, units);
-
   const handleSave = () => {
-    if (!currentResult) return;
-    dispatch({
-      type: 'add',
-      payload: toSavedLocation(currentResult),
-    });
+    if (currentResult) saved.add(currentResult);
   };
-
-  const handleRemove = (id: string) => dispatch({ type: 'remove', id });
 
   return (
     <div className="app">
@@ -66,7 +37,13 @@ export function App() {
           onSave={handleSave}
         />
 
-        <SavedLocationList locations={savedLocations} onRemove={handleRemove} onRefetch={noop} />
+        <SavedLocationList
+          locations={saved.savedLocations}
+          onRemove={saved.remove}
+          onRefetch={saved.refetch}
+          onRefetchSucceeded={saved.refetchSucceeded}
+          onRefetchFailed={saved.refetchFailed}
+        />
       </main>
     </div>
   );

@@ -1,6 +1,12 @@
 import type { Units, WeatherData } from '../types/types';
 import { createUrl } from '../utils/createUrl';
 
+export interface CoordsWeatherData {
+  temperature: number;
+  weatherCode: number;
+  fetchedAt: number;
+}
+
 interface GeoLocation {
   id: number;
   name: string;
@@ -112,6 +118,21 @@ export async function fetchCityWeather(
     temperature: current.temperature_2m,
     weatherCode: current.weather_code,
     units,
+    fetchedAt: Date.now(),
+  };
+}
+
+export async function fetchWeatherByCoords(
+  latitude: number,
+  longitude: number,
+  units: Units,
+  signal?: AbortSignal,
+): Promise<CoordsWeatherData> {
+  const current = await fetchCurrentWeather(latitude, longitude, units, signal);
+
+  return {
+    temperature: current.temperature_2m,
+    weatherCode: current.weather_code,
     fetchedAt: Date.now(),
   };
 }

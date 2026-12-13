@@ -1,4 +1,5 @@
-import type { SavedLocation, Units } from '../types/types';
+import type { SavedLocation } from '../types/types';
+import { formatSavedTemp } from '../utils/temperature';
 
 interface SavedLocationCardProps {
   location: SavedLocation;
@@ -6,25 +7,23 @@ interface SavedLocationCardProps {
   onRefetch: (id: string) => void;
 }
 
-function formatSavedTemp(tempC: number, units: Units): string {
-  const value = units === 'imperial' ? (tempC * 9) / 5 + 32 : tempC;
-  const symbol = units === 'imperial' ? '°F' : '°C';
-  return `${Math.round(value)}${symbol}`;
-}
-
 export function SavedLocationCard({ location, onRemove, onRefetch }: SavedLocationCardProps) {
+  const isLoading = location.status === 'loading';
+
   return (
     <li className="saved-card">
       <div>
         <strong>{location.name}</strong>
-        {location.weather ? (
+        {location.weather && (
           <span> — {formatSavedTemp(location.weather.tempC, location.units)}</span>
-        ) : (
-          <span> — {location.error ?? location.status}</span>
+        )}
+        {isLoading && <span> (Updating...)</span>}
+        {location.status === 'error' && location.error && (
+          <span role="alert"> — {location.error}</span>
         )}
       </div>
       <div className="saved-card-actions">
-        <button type="button" onClick={() => onRefetch(location.id)}>
+        <button type="button" disabled={isLoading} onClick={() => onRefetch(location.id)}>
           Refresh
         </button>
         <button type="button" onClick={() => onRemove(location.id)}>

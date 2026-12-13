@@ -12,6 +12,8 @@ interface SavedLocation {
   error?: string;
 }
 
+type SavedWeather = NonNullable<SavedLocation['weather']>;
+
 interface WeatherData {
   name: string;
   country?: string;
@@ -23,4 +25,4 @@ interface WeatherData {
   fetchedAt: number;
 }
 
-export type { Units, Status, SavedLocation, WeatherData };
+export type { Units, Status, SavedLocation, SavedWeather, WeatherData };

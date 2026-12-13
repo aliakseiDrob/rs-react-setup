@@ -63,3 +63,49 @@
 - **Decision & justification:** D — "encapsulating the per-item refetch effect and abort cleanup in useSavedLocationFetch (used by a thin SavedLocationItem wrapper) keeps SavedLocationCard purely presentational and matches the useWeatherSearch architecture."
 - **Concepts explained:** Hooks cannot be called inside a list's `map` — each item needs its own component/hook call. Refetch must use the stored coordinates and the item's units, not re-geocode the name. The reducer stays pure: weather payloads and timestamps are built outside it and passed through actions.
 - **TODO:** Implement `fetchWeatherByCoordinates`, the three lifecycle actions, `useSavedLocationFetch`, and `SavedLocationItem`; decide loading/error display with cached weather; tests in Step 9. Testing-strategy justification still owed.
+
+## 2026-12-14 — Refetch lifecycle: three explicit reducer actions
+
+- **Did:** Chose the shape of the refetch transitions before implementing them: `refetchStarted` (`id` → `status: 'loading'`, clears `error`), `refetchSucceeded` (`id`, `weather` → `status: 'success'`, new weather, clears `error`), `refetchFailed` (`id`, `error` → `status: 'error'`, sets `error`, keeps cached `weather`).
+- **Options considered:** A. three lifecycle actions — the reducer owns the rules, one case per moment; B. one `refresh` action whose payload carries the outcome — fewer cases, but the transition rules move to the caller and any status can be written with any payload; C. one start-only action with settle handled outside the reducer — results leave the list state and the item stays `loading` after settling, and nothing is available for persistence. Criteria: where the "what may follow what" rules live, how hard it is to reach invalid combinations, what the reducer's tests assert, and fit with the status-driven trigger and Step 7 persistence. Reading: `docs/hooks.md` → Advanced Hooks (`useReducer`).
+- **Decision & justification:** A — "keep state transition rules inside the reducer and prevent invalid state combinations."
+- **Concepts explained:** The three moments of one refetch (click / resolve / reject) each write a different part of the item; a single catch-all action turns the reducer into a patcher and makes `loading` + `weather` + `error` reachable at once. Effects must key on primitive values (`id`, coordinates, `units`, `status`), not the item object — the reducer returns a new array of new objects, so object identity changes on every dispatch and the effect would re-run.
+- **TODO:** Pick the trigger mechanism and the dispatch boundary; implement the actions, `fetchWeatherByCoordinates`, `useSavedLocationFetch`, `SavedLocationItem`; decide loading/error display with cached weather; tests in Step 9. Testing-strategy justification still owed.
+
+## 2026-12-14 — Step 6 wiring: trigger, dispatch boundary, display
+
+- **Did:** Settled the three structural choices for per-item refetch before wiring it.
+- **Options considered:**
+  1. Trigger — A. status-driven effect that fires when `status === 'loading'`; B. hook-local counter bumped by the click. Weighed on lifecycle sync, double-click dedupe, retry after error, StrictMode.
+  2. Dispatch boundary — A. pass `dispatch` into the item; B. narrow `onRefetchSucceeded` / `onRefetchFailed` callbacks from `App`. Weighed on coupling, prop count, isolation testability, consistency with `onRemove`/`onSave`.
+  3. Display with cached weather — keep the old ternary vs. render cached weather plus its own loading/error affordances. Weighed on whether stale data reads as stale, whether errors stay visible, and screen-reader announcement.
+- **Decision & justification:**
+  1. A — "Driving the effect from location.status === 'loading' keeps the fetch lifecycle strictly synced with the reducer and prevents duplicate requests on double-click."
+  2. B — "Decouples the child item and hook from the reducer's action union, matches onRemove, and makes component tests easy to spy on."
+  3. "Always render location.weather when present, show an inline loading indicator while status === 'loading' (with Refresh disabled), and display `<span role=\"alert\">{location.error}</span>` alongside the stale reading on error."
+- **Concepts explained:** The status-driven effect must key on primitives (`id`, `latitude`, `longitude`, `units`, `status`) — never the `location` object or `weather`, since every dispatch creates new objects and the effect would loop. Double-click dedupe is a consequence of the deps not changing while `loading`, not of an explicit guard. With narrow callbacks, the hook builds the `weather` payload (`tempC` + `fetchedAt`) and `App` translates results into actions. The old ternary hid `error` whenever `weather` existed, so a failed refetch would look like success.
+- **TODO:** Implement shared °F→°C conversion, `fetchWeatherByCoordinates`, the three reducer actions, `useSavedLocationFetch`, `SavedLocationItem`, and the card's loading/error/stale rendering; run the four checks; tests in Step 9. Testing-strategy justification still owed.
+
+## 2026-12-14 — Per-item refetch implemented
+
+- **Did:** Implemented Step 6: `refetchStarted` / `refetchSucceeded` / `refetchFailed` in the reducer; `fetchWeatherByCoords` (stored coordinates + the item's units, no geocoding); `useSavedLocationFetch` with a status-driven effect, `AbortController` + ignore guard, and narrow result callbacks; `SavedLocationItem` wrapper; card rendering cached weather with an updating indicator and an alert beside it. Moved temperature conversion into `src/utils/temperature.ts`, and added `useSavedLocations` to hold the collection with stable callbacks. `pnpm format`, `pnpm lint`, `pnpm build`, and `pnpm test` pass.
+- **Options considered:** Architecture (D), action shape (A), trigger (A), dispatch boundary (B), and stale-weather display were settled in the preceding entries. `useSavedLocations` was extracted by the student without a separate options/criteria pass — it is consistent with the logged custom-hook stance and supplies stable callbacks for the effect dependencies, so it is recorded as an implementation-level choice rather than a decision point.
+- **Decision & justification:** Implemented the logged choices; no new gated decision.
+- **Concepts explained:** Callback identity is part of an effect's dependency contract — an inline callback in the deps re-runs the effect while `loading` and aborts the in-flight request. A status that stays `'loading'` is what makes a second click harmless. A settled fetch re-runs the effect once and exits through the guard.
+- **TODO:** Unify the saved-weather payload type in `types/types.ts` (currently `SavedWeatherPayload` in the API module and `NonNullable<SavedLocation['weather']>` in the reducer); settle one temperature convention in the API module; align hook export style and temperature rounding; answer the two effect questions and the testing-strategy justification. Per-item tests in Step 9.
+
+## 2026-12-14 — Step 6 review fixes
+
+- **Did:** Unified the saved-weather type as `SavedWeather` in `src/types/types.ts` and used it in the reducer, hooks, item, and list, so the UI no longer imports types from the API module. Both API functions now return raw temperatures and the °F→°C conversion happens at the storage boundary (`toSavedLocation`, `useSavedLocationFetch`). `formatTemp` is shared by the current and saved cards. `pnpm format`, `pnpm lint`, `pnpm build`, and `pnpm test` all pass.
+- **Options considered:** No new decision — these were review findings on the logged Step 6 choices (type placement, temperature convention, display consistency).
+- **Decision & justification:** None new; applied the review items.
+- **Concepts explained:** Keep one canonical type per stored shape; let the API return numbers in the requested unit and convert only at the storage boundary; display rounding belongs in one formatter.
+- **TODO:** Step 7 — persistence via `useLocalStorage`.
+
+## 2026-12-14 — Testing strategy rationale supplied
+
+- **Did:** Recorded the justification that was marked owed in the 2026-12-10 entry.
+- **Options considered:** As in the 2026-12-10 entry — behavior-first RTL, logic-first unit tests, mixed, snapshot-heavy; Vitest mocks vs MSW.
+- **Decision & justification:** Mixed — "Unit-test pure utilities and the reducer directly in isolation while using RTL integration tests with Vitest vi.fn()/vi.spyOn() mocks on the API layer to verify async UI flows without network calls." Resolves the justification owed from 2026-12-10.
+- **Concepts explained:** Confirmed the two effect answers: a settled fetch re-runs the effect and exits through the `status !== 'loading'` guard; Refresh moves `error → loading`, which re-runs the fetch. The guard stops the loop; the dependency change is what re-runs the effect once.
+- **TODO:** Reducer, hook, and component tests in Step 9; target ≥80% statements.

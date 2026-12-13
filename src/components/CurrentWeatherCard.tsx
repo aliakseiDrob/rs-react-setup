@@ -1,5 +1,6 @@
 import type { WeatherData } from '../types/types';
 import { mapWeatherCode } from '../utils/mapWeatherCode';
+import { formatTemp } from '../utils/temperature';
 
 interface CurrentWeatherCardProps {
   result: WeatherData | null;
@@ -9,8 +10,6 @@ interface CurrentWeatherCardProps {
 }
 
 export function CurrentWeatherCard({ result, isLoading, error, onSave }: CurrentWeatherCardProps) {
-  const unitSymbol = result?.units === 'metric' ? '°C' : '°F';
-
   return (
     <section className="current-weather" aria-label="Current weather">
       <h2>Current Weather</h2>
@@ -25,8 +24,7 @@ export function CurrentWeatherCard({ result, isLoading, error, onSave }: Current
             </strong>
           </p>
           <p className="current-temp">
-            {result.temperature}
-            {unitSymbol} — {mapWeatherCode(result.weatherCode)}
+            {formatTemp(result.temperature, result.units)} — {mapWeatherCode(result.weatherCode)}
           </p>
           <button type="button" onClick={onSave}>
             Save Location
