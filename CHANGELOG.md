@@ -23,3 +23,11 @@
 - **Decision & justification:** D (`AbortController` + ignore flag) — "aborting cancels unneeded network work on unmount or StrictMode re-runs, while the ignore flag guarantees stale responses never overwrite newer state — and the same AbortController pattern extends cleanly to per-item refetches later." Units: next search only — "TASK.md stores units per saved search result, so changing the units selector should only apply to the next search rather than automatically refetching the current result."
 - **Concepts explained:** Controlled input — `value` makes React state the single source of truth for what the input displays, and `onChange` updates that state on each keystroke; with `value` but no `onChange` the input becomes read-only.
 - **TODO:** Implement the search fetch with the logged strategy; map Open-Meteo responses into `WeatherData`; show human-readable errors.
+
+## 2026-12-13 — Custom-hook boundary: `useWeatherSearch`
+
+- **Did:** Confirmed that the search fetch lifecycle stays extracted in `useWeatherSearch` (to be moved into its own module and exported for testing).
+- **Options considered:** A. Keep the custom hook — fetch lifecycle and async state in one unit, `App` focused on composition, hook testable in isolation; B. inline it in `App` — fewer layers, all state visible in one place, but a larger component and only UI-level testing. Criteria: reuse (one consumer today), testability, separation of concerns, indirection cost, and fit with the upcoming `useLocalStorage`. Reading: `docs/hooks.md` → Custom Hooks.
+- **Decision & justification:** A — "isolating the fetch lifecycle keeps App focused on composition and makes the async state easier to unit-test alongside upcoming hooks."
+- **Concepts explained:** A custom hook packages stateful logic; every call gets its own independent state — it is not a shared singleton. The hook must live in its own module and be exported to be tested directly.
+- **TODO:** Move `useWeatherSearch` to `src/hooks/useWeatherSearch.ts`, remove the unused `requestId`, finish Step 4 formatting, and commit.
