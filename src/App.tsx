@@ -1,20 +1,73 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
+import { useReducer, useState } from 'react';
+import { savedLocationsReducer } from './reducers/savedLocationsReducer';
+import type { SavedLocation, Units, WeatherData } from './types/types';
+import { UnitSelector } from './components/UnitSelector';
+import { SearchBar } from './components/SearchBar';
+import { CurrentWeatherCard } from './components/CurrentWeatherCard';
+import { SavedLocationList } from './components/SavedLocationList';
+import './App.css';
+import useWeatherSearch from './hooks/useWeatherSearch';
+
+const noop = () => {};
+
+function toTempC(temperature: number, units: Units): number {
+  return units === 'metric' ? temperature : ((temperature - 32) * 5) / 9;
+}
+
+function toSavedLocation(result: WeatherData): SavedLocation {
+  return {
+    id: crypto.randomUUID(),
+    name: result.name,
+    latitude: result.latitude,
+    longitude: result.longitude,
+    units: result.units,
+    status: 'success',
+    weather: {
+      tempC: toTempC(result.temperature, result.units),
+      code: result.weatherCode,
+      fetchedAt: result.fetchedAt,
+    },
+  };
+}
+
 export function App() {
+  const [units, setUnits] = useState<Units>('metric');
+  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
+  const { currentResult, isLoading, error, search } = useWeatherSearch();
+
+  const handleSearch = (query: string) => search(query, units);
+
+  const handleSave = () => {
+    if (!currentResult) return;
+    dispatch({
+      type: 'add',
+      payload: toSavedLocation(currentResult),
+    });
+  };
+
+  const handleRemove = (id: string) => dispatch({ type: 'remove', id });
+
   return (
-    <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
-    </main>
+    <div className="app">
+      <header className="app-header">
+        <h1>Weather Dashboard</h1>
+      </header>
+
+      <main className="app-main">
+        <section className="search-zone" aria-label="Search">
+          <SearchBar onSearch={handleSearch} />
+          <UnitSelector units={units} onChange={setUnits} />
+        </section>
+
+        <CurrentWeatherCard
+          result={currentResult}
+          isLoading={isLoading}
+          error={error}
+          onSave={handleSave}
+        />
+
+        <SavedLocationList locations={savedLocations} onRemove={handleRemove} onRefetch={noop} />
+      </main>
+    </div>
   );
 }
