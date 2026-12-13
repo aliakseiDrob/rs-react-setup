@@ -31,3 +31,19 @@
 - **Decision & justification:** A — "isolating the fetch lifecycle keeps App focused on composition and makes the async state easier to unit-test alongside upcoming hooks."
 - **Concepts explained:** A custom hook packages stateful logic; every call gets its own independent state — it is not a shared singleton. The hook must live in its own module and be exported to be tested directly.
 - **TODO:** Move `useWeatherSearch` to `src/hooks/useWeatherSearch.ts`, remove the unused `requestId`, finish Step 4 formatting, and commit.
+
+## 2026-12-13 — Search fetch implemented
+
+- **Did:** Implemented the search flow through `src/hooks/useWeatherSearch.ts`: submit captures query + units, the effect geocodes and fetches current weather with `AbortController` + ignore guard, and exposes loading/error/result. Split the API into `fetchJson`, `fetchCityLocation`, and `fetchCurrentWeather` with `{ cause }` on rethrown errors; added pure `createUrl` and `mapWeatherCode` helpers. `pnpm format`, `pnpm lint`, `pnpm build`, and `pnpm test` pass.
+- **Options considered:** The cleanup strategy and units trigger were decided in the earlier entry; this step implemented them. No new gated choice.
+- **Decision & justification:** None new — implemented the logged D (`AbortController` + ignore flag) and next-search-only units behavior.
+- **Concepts explained:** State resets belong to the event that starts the search, not to synchronous effect entry; the request object's identity is what makes the effect re-run; abort vs. ignore; `cause` preserves the original error; pure helpers keep display logic separable from the API.
+- **TODO:** Commit `App.tsx` together with `App.css`. Student still owes the testing-strategy justification.
+
+## 2026-12-13 — State tool for saved locations: `useReducer`
+
+- **Did:** Chose the state tool for the saved-locations collection and its per-item lifecycle before implementing it.
+- **Options considered:** A. `useState` — direct functional updates, less boilerplate, transitions spread across handlers; B. `useReducer` — one pure reducer centralizes add/remove/refetch transitions, testable without UI rendering, more action plumbing. Criteria: transition consistency, how the `idle → loading → success/error` lifecycle is expressed, isolation testability, boilerplate, and fit with persistence. Reading: `docs/hooks.md` → Basic Hooks (`useState`) and Advanced Hooks (`useReducer`).
+- **Decision & justification:** B (`useReducer`) — "keeping all add, remove, and per-item refetch transitions inside one pure reducer function centralizes state logic and makes it directly unit-testable without UI rendering."
+- **Concepts explained:** Both options keep the collection in one state value; the difference is where the transitions live. A reducer must stay pure — generate unique ids and timestamps in the event handler/effect, not inside the reducer — so its tests are deterministic. The `SavedLocation` shape is fixed, and `units` is stored per item.
+- **TODO:** Implement add/remove with a pure reducer; decide the initial status/weather on add, unique-id generation, `weather.fetchedAt`, and what `weather.tempC` holds for imperial locations; per-item refetch in Step 6.
