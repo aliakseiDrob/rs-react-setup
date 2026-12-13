@@ -47,3 +47,11 @@
 - **Decision & justification:** B (`useReducer`) — "keeping all add, remove, and per-item refetch transitions inside one pure reducer function centralizes state logic and makes it directly unit-testable without UI rendering."
 - **Concepts explained:** Both options keep the collection in one state value; the difference is where the transitions live. A reducer must stay pure — generate unique ids and timestamps in the event handler/effect, not inside the reducer — so its tests are deterministic. The `SavedLocation` shape is fixed, and `units` is stored per item.
 - **TODO:** Implement add/remove with a pure reducer; decide the initial status/weather on add, unique-id generation, `weather.fetchedAt`, and what `weather.tempC` holds for imperial locations; per-item refetch in Step 6.
+
+## 2026-12-13 — Saved locations implemented
+
+- **Did:** Added `savedLocationsReducer` with pure `add`/`remove` transitions and wired `useReducer` in `App`. Saving the current result generates a unique id in the handler (`crypto.randomUUID()`), keeps duplicates allowed, stores the per-location units, and caches `weather` with `tempC`, `code`, and `fetchedAt`. `WeatherData` now carries `fetchedAt` from the API response, and the saved card converts Celsius back to Fahrenheit for imperial display. `pnpm format`, `pnpm lint`, `pnpm build`, and `pnpm test` pass.
+- **Options considered:** The state tool was decided in the previous entry. Implementation choices: unique id generated outside the reducer for purity; Celsius stored in `tempC` with display conversion; `fetchedAt` captured when the response arrives.
+- **Decision & justification:** Implemented the logged `useReducer` choice. Duplicates allowed with one unique id per save, so the earlier id/duplicate contradiction is resolved.
+- **Concepts explained:** Pure reducers need ids/timestamps supplied by the caller; storing Celsius keeps the fixed `tempC` field honest while display converts per location; per-item units mean display and storage must agree.
+- **TODO:** Per-item refetch in Step 6 (new reducer lifecycle actions and a coordinate-based fetch); tests in Step 9. Student still owes the testing-strategy justification.

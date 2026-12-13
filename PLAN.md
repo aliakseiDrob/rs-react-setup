@@ -9,8 +9,8 @@
 - [ ] Step 1 — Understand the weather data
 - [ ] Step 2 — Sketch the UI + decide the test strategy
 - [x] Step 3 — Static shell with controlled inputs
-- [ ] Step 4 — Search fetch with loading & error
-- [ ] Step 5 — Saved locations + state-tool decision
+- [x] Step 4 — Search fetch with loading & error
+- [x] Step 5 — Saved locations + state-tool decision
 - [ ] Step 6 — Per-item refetch
 - [ ] Step 7 — Persistence via `useLocalStorage`
 - [ ] Step 8 — Error Boundary
