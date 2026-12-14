@@ -7,6 +7,8 @@ import { SavedLocationList } from './components/SavedLocationList';
 import useWeatherSearch from './hooks/useWeatherSearch';
 import { useSavedLocations } from './hooks/useSavedLocations';
 import './App.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ErrorTrigger } from './components/ErrorTrigger';
 
 export function App() {
   const [units, setUnits] = useState<Units>('metric');
@@ -25,25 +27,28 @@ export function App() {
       </header>
 
       <main className="app-main">
-        <section className="search-zone" aria-label="Search">
-          <SearchBar onSearch={handleSearch} />
-          <UnitSelector units={units} onChange={setUnits} />
-        </section>
+        <ErrorBoundary>
+          <section className="search-zone" aria-label="Search">
+            <SearchBar onSearch={handleSearch} />
+            <UnitSelector units={units} onChange={setUnits} />
+          </section>
 
-        <CurrentWeatherCard
-          result={currentResult}
-          isLoading={isLoading}
-          error={error}
-          onSave={handleSave}
-        />
+          <CurrentWeatherCard
+            result={currentResult}
+            isLoading={isLoading}
+            error={error}
+            onSave={handleSave}
+          />
 
-        <SavedLocationList
-          locations={saved.savedLocations}
-          onRemove={saved.remove}
-          onRefetch={saved.refetch}
-          onRefetchSucceeded={saved.refetchSucceeded}
-          onRefetchFailed={saved.refetchFailed}
-        />
+          <SavedLocationList
+            locations={saved.savedLocations}
+            onRemove={saved.remove}
+            onRefetch={saved.refetch}
+            onRefetchSucceeded={saved.refetchSucceeded}
+            onRefetchFailed={saved.refetchFailed}
+          />
+          <ErrorTrigger />
+        </ErrorBoundary>
       </main>
     </div>
   );
