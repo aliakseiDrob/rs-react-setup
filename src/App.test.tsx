@@ -95,3 +95,42 @@ describe('App — saved location refresh', () => {
     expect(await screen.findByText(/22°C/u)).toBeInTheDocument();
   });
 });
+
+describe('App — search errors and persistence', () => {
+  it('shows error alert when city search fails', async () => {
+    vi.mocked(fetchCityWeather).mockRejectedValueOnce(new Error('City not found'));
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(screen.getByLabelText('City'), 'UnknownCity');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('City not found');
+    expect(screen.queryByText('Search for a city to see the weather.')).not.toBeInTheDocument();
+  });
+
+  it('restores saved locations after reload without triggering extra refetch', () => {
+    localStorage.setItem(
+      'weather-dashboard:saved-locations',
+      JSON.stringify({
+        version: 1,
+        locations: [
+          {
+            id: 'saved-1',
+            name: 'Minsk',
+            latitude: 53.9,
+            longitude: 27.57,
+            units: 'metric',
+            weather: { tempC: 15, code: 1, fetchedAt: 1700000000000 },
+          },
+        ],
+      }),
+    );
+
+    render(<App />);
+
+    expect(screen.getByRole('listitem')).toHaveTextContent('Minsk');
+    expect(screen.getByRole('listitem')).toHaveTextContent(/15°C/u);
+    expect(fetchWeatherByCoords).not.toHaveBeenCalled();
+  });
+});

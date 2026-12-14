@@ -141,3 +141,11 @@
 - **Decision & justification:** None new.
 - **Concepts explained:** The trigger must throw during render, not in `onClick`; its state must sit below the boundary so `Try again` remounts it with a clean state. The fallback keeps the page header and `<main>` landmark; `role="alert"` is now on the message paragraph rather than the whole container.
 - **TODO:** Verify fallback, reset, reload, and console logging in the browser; add boundary tests in Step 9.
+
+## 2026-12-14 — Step 9 tests & full compliance audit
+
+- **Did:** Added the Step 9 test suite (16 files / 74 tests) and audited the repository against `docs/TASK.md`: `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm format`, `pnpm coverage` (statements 100%, branches 93.22%, functions 100%, lines 100%), `pnpm build`, and `pnpm verify:harness` all pass. Confirmed the fixed `SavedLocation` shape, the generic `useLocalStorage`, effect cleanup in both fetch paths, the Error Boundary fallback/reset/reload, no `any`/`ts-ignore`, no extra class components, no component libraries, and no direct DOM access outside the `main.tsx` entry point.
+- **Options considered:** No new gated decision — Step 9 implements the logged mixed strategy (pure unit tests plus RTL integration tests with mocked API calls).
+- **Decision & justification:** None new.
+- **Concepts explained:** Coverage shows which lines ran, not which user-visible behavior is verified: the uncovered `CurrentWeatherCard` error branch and the missing reload/restore scenario are behavior gaps even at 100% statements. Deployment and the PR are submission requirements independent of local checks.
+- **TODO:** Add `CurrentWeatherCard` loading/error/idle behavior tests (or an App failure test); add a reload/persistence integration test that restores a valid snapshot and asserts no phantom refetch; push the 25 local commits and refresh PR #1 with the live GitHub Pages link; close the remaining justification debts (duplicate-save policy, persistence policy B, Error Boundary design).
