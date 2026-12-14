@@ -109,3 +109,19 @@
 - **Decision & justification:** Mixed — "Unit-test pure utilities and the reducer directly in isolation while using RTL integration tests with Vitest vi.fn()/vi.spyOn() mocks on the API layer to verify async UI flows without network calls." Resolves the justification owed from 2026-12-10.
 - **Concepts explained:** Confirmed the two effect answers: a settled fetch re-runs the effect and exits through the `status !== 'loading'` guard; Refresh moves `error → loading`, which re-runs the fetch. The guard stops the loop; the dependency change is what re-runs the effect once.
 - **TODO:** Reducer, hook, and component tests in Step 9; target ≥80% statements.
+
+## 2026-12-14 — Persistence design: generic hook + sanitized snapshot
+
+- **Did:** Chose the persistence shape before implementing Feature 5.
+- **Options considered:** A. composition — A1 a generic `useLocalStorage<T>(key, initial)` returning `[value, setValue]`, with transitions applied as `setValue(prev => reducer(prev, action))`; A2 keep `useReducer` and use a lower-level storage hook; A3 put the reducer inside a `useLocalStorageReducer`. B. restored shape — B1 persist the array as-is, session fields included; B2 persist a sanitized snapshot and normalize `status` on restore. Criteria: single source of truth, whether the logged reducer reason survives, reusability, phantom auto-refetches and stale errors after reload, validation cost, testability. Reading: `docs/hooks.md` → Custom Hooks, Basic Hooks; `docs/TASK.md` → Feature 5.
+- **Decision & justification:** A1 — "a generic useLocalStorage<T>(key, initialValue) returning [value, setValue] gives us a clean, reusable hook with a single source of truth while delegating state transitions to our pure savedLocationsReducer via functional updates." B2 — "Persisting a sanitized snapshot (stripping transient loading/error states and normalizing restored items to success or idle) avoids phantom auto-refetches or stale error alerts on reload while preserving cached weather and fetchedAt."
+- **Concepts explained:** A1 keeps the reducer's justification intact — still one pure transition function, still testable without rendering — while dropping the `useReducer` binding. B2 requires a two-way mapper between the stored and runtime shapes. `JSON.parse` returns `any`, so validation must start from `unknown` and use a type guard.
+- **TODO:** Decide how the generic hook receives the sanitizer and which status a restored item gets; implement the hook and mappers; tests in Step 9.
+
+## 2026-12-14 — Persistence: unreadable-snapshot policy
+
+- **Did:** Settled what happens when the stored snapshot is corrupt, has an unknown version, or otherwise fails validation.
+- **Options considered:** A. skip the write when parsing fails; B. keep the current behavior — treat the snapshot as empty and overwrite it with a clean `{ version: 1, locations: [] }`; C. back up the raw value or migrate known versions. Criteria: tolerance for irreversible data loss, code complexity, and predictability of the restored state.
+- **Decision & justification:** Declined by student — chose B ("keep the current behavior") but gave no justification. Justification still owed.
+- **Concepts explained:** Under B the destructive overwrite is an intentional contract, not an accident: corrupt or future-version data is discarded on mount, and the first effect writes a clean v1 snapshot. Tests must assert this explicitly so the behavior is not mistaken for a bug later.
+- **TODO:** Add storage/hook/integration tests for valid, corrupt, and unknown-version snapshots and for the absence of phantom refetches after reload.
