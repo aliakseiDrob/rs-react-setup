@@ -125,3 +125,19 @@
 - **Decision & justification:** Declined by student — chose B ("keep the current behavior") but gave no justification. Justification still owed.
 - **Concepts explained:** Under B the destructive overwrite is an intentional contract, not an accident: corrupt or future-version data is discarded on mount, and the first effect writes a clean v1 snapshot. Tests must assert this explicitly so the behavior is not mistaken for a bug later.
 - **TODO:** Add storage/hook/integration tests for valid, corrupt, and unknown-version snapshots and for the absence of phantom refetches after reload.
+
+## 2026-12-14 — Error Boundary design
+
+- **Did:** Chose the Error Boundary design before implementing Feature 7.
+- **Options considered:** Placement — A. root boundary in `main.tsx`; B. inside `App` around `<main>`; C. root + local boundary around the saved list; D. per-section boundaries. Fallback/recovery — A. static message + reload; B. reset only; C. reset + reload; D. show error details. Logging — A. `console.error(error, info.componentStack)` + neutral UI; B. log + short error text in UI; C. external logger. Test button — A. always visible; B. dev-only; C. collapsible debug block; D. query param/keyboard. Criteria: blast radius, recovery reliability, state preservation, what is safe to surface, reviewer discoverability, testability.
+- **Decision & justification:** B + C + A + A — boundary inside `App` around `<main>`; fallback with a "Try again" reset plus a reload escape hatch; `console.error(error, info.componentStack)` with a neutral message; always-visible test button. Justification not provided — declined by student; still owed.
+- **Concepts explained:** Error Boundaries catch render/lifecycle errors in children, not event-handler or async errors. Because the boundary sits inside `App`, it does not catch errors thrown by `App` itself. For "Try again" to work, the test trigger's state must live below the boundary so the failing subtree remounts clean; a trigger flag in `App` would re-throw immediately after reset.
+- **TODO:** Implement `ErrorBoundary`, the render-time error trigger, wire it into `App`; add tests for fallback, logging, reset, reload, and the trigger.
+
+## 2026-12-14 — Error Boundary wired
+
+- **Did:** Wrapped the main content in `ErrorBoundary` inside `<main>` and added an always-visible `ErrorTrigger` button below it. The trigger keeps its `useState` below the boundary and throws during render.
+- **Options considered:** No new design decision — implements the logged B + C + A + A entry. Placement was refined from wrapping `<main>` to wrapping its contents so the `<main>` landmark survives the fallback.
+- **Decision & justification:** None new.
+- **Concepts explained:** The trigger must throw during render, not in `onClick`; its state must sit below the boundary so `Try again` remounts it with a clean state. The fallback keeps the page header and `<main>` landmark; `role="alert"` is now on the message paragraph rather than the whole container.
+- **TODO:** Verify fallback, reset, reload, and console logging in the browser; add boundary tests in Step 9.
