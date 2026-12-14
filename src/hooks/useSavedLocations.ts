@@ -1,8 +1,19 @@
-import { useCallback, useReducer } from 'react';
-import type { SavedLocation, WeatherData } from '../types/types';
-import type { SavedWeather } from '../types/types';
-import { savedLocationsReducer } from '../reducers/savedLocationsReducer';
+import { useCallback } from 'react';
+import type { SavedLocation, SavedWeather, WeatherData } from '../types/types';
+import {
+  type SavedLocationsAction,
+  savedLocationsReducer,
+} from '../reducers/savedLocationsReducer';
+import { parseSavedLocations, serializeSavedLocations } from '../storage/savedLocationsStorage';
 import { toTempC } from '../utils/temperature';
+import { useLocalStorage } from './useLocalStorage';
+
+export const SAVED_LOCATIONS_KEY = 'weather-dashboard:saved-locations';
+
+const STORAGE_OPTIONS = {
+  parse: parseSavedLocations,
+  serialize: serializeSavedLocations,
+};
 
 function toSavedLocation(result: WeatherData): SavedLocation {
   return {
@@ -21,27 +32,37 @@ function toSavedLocation(result: WeatherData): SavedLocation {
 }
 
 export function useSavedLocations() {
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
+  const [savedLocations, setSavedLocations] = useLocalStorage(
+    SAVED_LOCATIONS_KEY,
+    [] as SavedLocation[],
+    STORAGE_OPTIONS,
+  );
 
-  const add = useCallback((result: WeatherData) => {
-    dispatch({ type: 'add', payload: toSavedLocation(result) });
-  }, []);
+  const dispatch = useCallback(
+    (action: SavedLocationsAction) => {
+      setSavedLocations((prev) => savedLocationsReducer(prev, action));
+    },
+    [setSavedLocations],
+  );
 
-  const remove = useCallback((id: string) => {
-    dispatch({ type: 'remove', id });
-  }, []);
+  const add = useCallback(
+    (result: WeatherData) => dispatch({ type: 'add', payload: toSavedLocation(result) }),
+    [dispatch],
+  );
 
-  const refetch = useCallback((id: string) => {
-    dispatch({ type: 'refetchStarted', id });
-  }, []);
+  const remove = useCallback((id: string) => dispatch({ type: 'remove', id }), [dispatch]);
 
-  const refetchSucceeded = useCallback((id: string, weather: SavedWeather) => {
-    dispatch({ type: 'refetchSucceeded', id, weather });
-  }, []);
+  const refetch = useCallback((id: string) => dispatch({ type: 'refetchStarted', id }), [dispatch]);
 
-  const refetchFailed = useCallback((id: string, message: string) => {
-    dispatch({ type: 'refetchFailed', id, error: message });
-  }, []);
+  const refetchSucceeded = useCallback(
+    (id: string, weather: SavedWeather) => dispatch({ type: 'refetchSucceeded', id, weather }),
+    [dispatch],
+  );
+
+  const refetchFailed = useCallback(
+    (id: string, error: string) => dispatch({ type: 'refetchFailed', id, error }),
+    [dispatch],
+  );
 
   return {
     savedLocations,

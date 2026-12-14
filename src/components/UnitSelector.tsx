@@ -1,12 +1,9 @@
 import type { Units } from '../types/types';
+import { isUnits } from '../utils/units';
 
 interface UnitSelectorProps {
   units: Units;
   onChange: (units: Units) => void;
-}
-
-function isUnits(value: string): value is Units {
-  return value === 'metric' || value === 'imperial';
 }
 
 export function UnitSelector({ units, onChange }: UnitSelectorProps) {

@@ -11,13 +11,15 @@ export function SavedLocationCard({ location, onRemove, onRefetch }: SavedLocati
   const isLoading = location.status === 'loading';
 
   return (
-    <li className="saved-card">
+    <li className="saved-card" aria-busy={isLoading}>
       <div>
         <strong>{location.name}</strong>
-        {location.weather && (
+        {location.weather ? (
           <span> — {formatSavedTemp(location.weather.tempC, location.units)}</span>
+        ) : (
+          location.status === 'idle' && <span> — No weather data yet</span>
         )}
-        {isLoading && <span> (Updating...)</span>}
+        {isLoading && <span aria-live="polite"> (Updating...)</span>}
         {location.status === 'error' && location.error && (
           <span role="alert"> — {location.error}</span>
         )}
