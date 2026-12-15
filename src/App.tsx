@@ -1,20 +1,55 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
+import { useState } from 'react';
+import type { Units } from './types/types';
+import { UnitSelector } from './components/UnitSelector';
+import { SearchBar } from './components/SearchBar';
+import { CurrentWeatherCard } from './components/CurrentWeatherCard';
+import { SavedLocationList } from './components/SavedLocationList';
+import useWeatherSearch from './hooks/useWeatherSearch';
+import { useSavedLocations } from './hooks/useSavedLocations';
+import './App.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ErrorTrigger } from './components/ErrorTrigger';
+
 export function App() {
+  const [units, setUnits] = useState<Units>('metric');
+  const { currentResult, isLoading, error, search } = useWeatherSearch();
+  const saved = useSavedLocations();
+
+  const handleSearch = (query: string) => search(query, units);
+  const handleSave = () => {
+    if (currentResult) saved.add(currentResult);
+  };
+
   return (
-    <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
-    </main>
+    <div className="app">
+      <header className="app-header">
+        <h1>Weather Dashboard</h1>
+      </header>
+
+      <main className="app-main">
+        <ErrorBoundary>
+          <section className="search-zone" aria-label="Search">
+            <SearchBar onSearch={handleSearch} />
+            <UnitSelector units={units} onChange={setUnits} />
+          </section>
+
+          <CurrentWeatherCard
+            result={currentResult}
+            isLoading={isLoading}
+            error={error}
+            onSave={handleSave}
+          />
+
+          <SavedLocationList
+            locations={saved.savedLocations}
+            onRemove={saved.remove}
+            onRefetch={saved.refetch}
+            onRefetchSucceeded={saved.refetchSucceeded}
+            onRefetchFailed={saved.refetchFailed}
+          />
+          <ErrorTrigger />
+        </ErrorBoundary>
+      </main>
+    </div>
   );
 }
